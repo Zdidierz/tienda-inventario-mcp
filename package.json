@@ -1,0 +1,44 @@
+{
+  "name": "tienda-inventario-mcp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node src/iniciar.js",
+    "dev": "node --watch src/backend/servidor.js",
+    "seed": "node src/mcp-server/seed.js",
+    "reset-db": "node src/mcp-server/seed.js --reset",
+    "importar": "node src/importar-csv.js",
+    "pruebas": "node tests/correr-pruebas.js",
+    "mcp-http": "node src/mcp-server/http.js",
+    "config-claude": "node src/generar-config-claude.js",
+    "pruebas:seguridad": "node tests/pruebas-seguridad.js",
+    "pruebas:http": "node tests/pruebas-http.js",
+    "pruebas:mcp": "node tests/pruebas-mcp.js",
+    "test": "node tests/correr-pruebas.js",
+    "rotar-tokens": "node src/rotar-tokens.js",
+    "verificar-entrega": "node src/verificar-entrega.js",
+    "start:stdio": "node src/backend/servidor.js",
+    "verificar-reporte": "node src/verificar-reporte.js",
+    "preparar-inyeccion": "node src/preparar-prueba-inyeccion.js",
+    "n8n": "node src/n8n.js",
+    "demo": "node src/demo.js",
+    "resumen-pruebas": "node src/resumen-pruebas.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}

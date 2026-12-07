@@ -1,0 +1,272 @@
+{
+  "name": "Reporte semanal de movimientos",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -220
+      ],
+      "parameters": {
+        "content": "**Reporte semanal de movimientos**\n\nCada lunes a las 8:00 (hora de Bogotá) pide al servidor MCP los movimientos de los últimos 7 días (`movimientos`) y el inventario valorizado (`reporte_valorizado`), y envía un resumen por correo.\n\nLas cifras las calcula el servidor; n8n solo las presenta. Este flujo solo lee: no registra ni modifica nada.\n\nAntes de usarlo: elige las credenciales **MCP token** y **Correo SMTP** y escribe tu correo en 'De' y 'Para'.",
+        "width": 560,
+        "height": 240
+      }
+    },
+    {
+      "id": "programacion",
+      "name": "Cada lunes 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "manual",
+      "name": "Ejecutar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "consultar-movimientos",
+      "name": "Consultar movimientos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        290
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MCP token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/mcp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jsonrpc: \"2.0\", id: 1, method: \"tools/call\", params: { name: \"movimientos\", arguments: { desde: $now.minus({ days: 6 }).toFormat(\"yyyy-MM-dd\"), hasta: $now.toFormat(\"yyyy-MM-dd\"), limite: 200 } } } }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "leer-movimientos",
+      "name": "Leer movimientos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        290
+      ],
+      "parameters": {
+        "jsCode": "// El servidor MCP responde en formato de eventos: \"event: message\" + \"data: {...}\".\n// Esta función extrae el JSON y devuelve el texto que entregó la herramienta.\nfunction leerMcp(item) {\n  const bruto = String(item.json.data ?? '');\n  const linea = bruto.split('\\n').find((l) => l.startsWith('data:'));\n  if (!linea) throw new Error('Respuesta inesperada del servidor MCP: ' + bruto.slice(0, 200));\n  const rpc = JSON.parse(linea.slice(5).trim());\n  if (rpc.error) throw new Error('Error del servidor MCP: ' + rpc.error.message);\n  const texto = rpc.result.content.map((c) => c.text).join('');\n  if (rpc.result.isError) throw new Error(texto);\n  return JSON.parse(texto);\n}\n// Los nombres vienen de la base de datos: se tratan como datos y se escapan antes de ponerlos en el correo.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst pesos = (n) => '$' + Number(n).toLocaleString('es-CO');\nconst ESTILO_TD = 'padding:6px 10px;border-bottom:1px solid #ddd';\n\nconst d = leerMcp($input.first());\nreturn [{ json: { movimientos: d } }];"
+      }
+    },
+    {
+      "id": "consultar-reporte_valorizado",
+      "name": "Consultar reporte_valorizado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        290
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MCP token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/mcp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jsonrpc: \"2.0\", id: 1, method: \"tools/call\", params: { name: \"reporte_valorizado\", arguments: {} } } }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "armar-el-reporte",
+      "name": "Armar el reporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        290
+      ],
+      "parameters": {
+        "jsCode": "// El servidor MCP responde en formato de eventos: \"event: message\" + \"data: {...}\".\n// Esta función extrae el JSON y devuelve el texto que entregó la herramienta.\nfunction leerMcp(item) {\n  const bruto = String(item.json.data ?? '');\n  const linea = bruto.split('\\n').find((l) => l.startsWith('data:'));\n  if (!linea) throw new Error('Respuesta inesperada del servidor MCP: ' + bruto.slice(0, 200));\n  const rpc = JSON.parse(linea.slice(5).trim());\n  if (rpc.error) throw new Error('Error del servidor MCP: ' + rpc.error.message);\n  const texto = rpc.result.content.map((c) => c.text).join('');\n  if (rpc.result.isError) throw new Error(texto);\n  return JSON.parse(texto);\n}\n// Los nombres vienen de la base de datos: se tratan como datos y se escapan antes de ponerlos en el correo.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst pesos = (n) => '$' + Number(n).toLocaleString('es-CO');\nconst ESTILO_TD = 'padding:6px 10px;border-bottom:1px solid #ddd';\n\nconst m = $('Leer movimientos').first().json.movimientos;\nconst r = leerMcp($input.first());\nconst MAX = 30;\nconst filasMov = m.movimientos.slice(0, MAX).map((x) =>\n  '<tr><td style=\"' + ESTILO_TD + '\">' + esc(x.fecha) + '</td><td style=\"' + ESTILO_TD + '\">' + esc(x.nombre) + '</td>' +\n  '<td style=\"' + ESTILO_TD + '\">' + esc(x.tipo) + '</td><td style=\"' + ESTILO_TD + ';text-align:right\">' + (Number(x.delta) > 0 ? '+' : '') + Number(x.delta) + '</td>' +\n  '<td style=\"' + ESTILO_TD + '\">' + esc(x.proveedor ?? x.motivo ?? '') + '</td></tr>').join('');\nconst filasCat = r.por_categoria.map((c) =>\n  '<tr><td style=\"' + ESTILO_TD + '\">' + esc(c.categoria) + '</td><td style=\"' + ESTILO_TD + ';text-align:right\">' + Number(c.unidades) + '</td><td style=\"' + ESTILO_TD + ';text-align:right\">' + pesos(c.valor_costo) + '</td></tr>').join('');\nconst mas = m.total_movimientos > MAX ? '<p style=\"color:#666\">Se muestran los ' + MAX + ' más recientes de ' + m.total_movimientos + '.</p>' : '';\nconst html = '<div style=\"font-family:Arial,sans-serif;max-width:720px\">' +\n  '<h2>Reporte semanal de inventario</h2>' +\n  '<h3>Movimientos de los últimos 7 días</h3>' +\n  '<p><b>' + m.total_movimientos + '</b> movimientos &middot; Entradas: <b>' + m.unidades_entradas + '</b> u &middot; Salidas: <b>' + m.unidades_salidas + '</b> u &middot; Ajuste neto: <b>' + m.ajuste_neto + '</b> u</p>' +\n  (filasMov ? '<table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f3f3f3\"><th align=\"left\" style=\"padding:6px 10px\">Fecha</th><th align=\"left\" style=\"padding:6px 10px\">Producto</th><th align=\"left\" style=\"padding:6px 10px\">Tipo</th><th style=\"padding:6px 10px\">Efecto</th><th align=\"left\" style=\"padding:6px 10px\">Proveedor / motivo</th></tr>' + filasMov + '</table>' + mas : '<p>No hubo movimientos en el periodo.</p>') +\n  '<h3>Inventario valorizado hoy</h3>' +\n  '<p>' + r.productos + ' productos &middot; ' + r.unidades + ' unidades &middot; Valor a costo: <b>' + pesos(r.valor_costo) + '</b> &middot; A precio de venta: <b>' + pesos(r.valor_venta) + '</b> &middot; Bajo el mínimo: <b>' + r.bajo_minimo + '</b></p>' +\n  '<table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f3f3f3\"><th align=\"left\" style=\"padding:6px 10px\">Categoría</th><th style=\"padding:6px 10px\">Unidades</th><th style=\"padding:6px 10px\">Valor a costo</th></tr>' + filasCat + '</table>' +\n  '<p style=\"color:#666;font-size:12px\">Fuente: herramientas movimientos y reporte_valorizado del servidor MCP tienda-inventario. Reporte automático generado por n8n.</p></div>';\nreturn [{ json: { asunto: 'Reporte semanal de inventario: ' + m.total_movimientos + ' movimientos', html } }];"
+      }
+    },
+    {
+      "id": "enviar-reporte-por-correo",
+      "name": "Enviar reporte por correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        290
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Correo SMTP"
+        }
+      },
+      "parameters": {
+        "fromEmail": "TU_CORREO@gmail.com",
+        "toEmail": "TU_CORREO@gmail.com",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada lunes 8:00": {
+      "main": [
+        [
+          {
+            "node": "Consultar movimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Consultar movimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar movimientos": {
+      "main": [
+        [
+          {
+            "node": "Leer movimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer movimientos": {
+      "main": [
+        [
+          {
+            "node": "Consultar reporte_valorizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar reporte_valorizado": {
+      "main": [
+        [
+          {
+            "node": "Armar el reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el reporte": {
+      "main": [
+        [
+          {
+            "node": "Enviar reporte por correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "active": false,
+  "pinData": {}
+}

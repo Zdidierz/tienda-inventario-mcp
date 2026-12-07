@@ -1,0 +1,234 @@
+{
+  "name": "Alerta diaria de stock bajo",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -200
+      ],
+      "parameters": {
+        "content": "**Alerta diaria de stock bajo**\n\nTodos los días a las 8:00 (hora de Bogotá) llama a la herramienta `productos_bajo_minimo` del servidor MCP y, si hay productos bajo el mínimo, envía un correo con la lista.\n\nNo toca la base de datos: todo pasa por el servidor MCP.\n\nAntes de usarlo: elige la credencial **MCP token** en el nodo HTTP, la credencial **Correo SMTP** en el nodo de correo y escribe tu correo en 'De' y 'Para'.",
+        "width": 520,
+        "height": 230
+      }
+    },
+    {
+      "id": "programacion",
+      "name": "Todos los días 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "manual",
+      "name": "Ejecutar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "consultar-productos_bajo_minimo",
+      "name": "Consultar productos_bajo_minimo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        290
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MCP token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/mcp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jsonrpc: \"2.0\", id: 1, method: \"tools/call\", params: { name: \"productos_bajo_minimo\", arguments: {} } } }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "armar-el-aviso",
+      "name": "Armar el aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        290
+      ],
+      "parameters": {
+        "jsCode": "// El servidor MCP responde en formato de eventos: \"event: message\" + \"data: {...}\".\n// Esta función extrae el JSON y devuelve el texto que entregó la herramienta.\nfunction leerMcp(item) {\n  const bruto = String(item.json.data ?? '');\n  const linea = bruto.split('\\n').find((l) => l.startsWith('data:'));\n  if (!linea) throw new Error('Respuesta inesperada del servidor MCP: ' + bruto.slice(0, 200));\n  const rpc = JSON.parse(linea.slice(5).trim());\n  if (rpc.error) throw new Error('Error del servidor MCP: ' + rpc.error.message);\n  const texto = rpc.result.content.map((c) => c.text).join('');\n  if (rpc.result.isError) throw new Error(texto);\n  return JSON.parse(texto);\n}\n// Los nombres vienen de la base de datos: se tratan como datos y se escapan antes de ponerlos en el correo.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst pesos = (n) => '$' + Number(n).toLocaleString('es-CO');\nconst ESTILO_TD = 'padding:6px 10px;border-bottom:1px solid #ddd';\n\nconst datos = leerMcp($input.first());\nconst filas = datos.productos.map((p) =>\n  '<tr><td style=\"' + ESTILO_TD + '\">' + esc(p.codigo) + '</td><td style=\"' + ESTILO_TD + '\">' + esc(p.nombre) + '</td>' +\n  '<td style=\"' + ESTILO_TD + ';text-align:right\">' + Number(p.stock_actual) + '</td>' +\n  '<td style=\"' + ESTILO_TD + ';text-align:right\">' + Number(p.stock_minimo) + '</td>' +\n  '<td style=\"' + ESTILO_TD + ';text-align:right\"><b>' + Number(p.faltante) + '</b></td></tr>').join('');\nconst html = '<div style=\"font-family:Arial,sans-serif;max-width:640px\">' +\n  '<h2>Alerta de inventario</h2>' +\n  '<p>Hay <b>' + datos.cantidad + '</b> producto(s) por debajo de la existencia mínima. Conviene reabastecerlos:</p>' +\n  '<table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f3f3f3\"><th align=\"left\" style=\"padding:6px 10px\">Código</th><th align=\"left\" style=\"padding:6px 10px\">Producto</th><th style=\"padding:6px 10px\">Stock</th><th style=\"padding:6px 10px\">Mínimo</th><th style=\"padding:6px 10px\">Faltan</th></tr>' + filas + '</table>' +\n  '<p style=\"color:#666;font-size:12px\">Fuente: herramienta productos_bajo_minimo del servidor MCP tienda-inventario. Aviso automático generado por n8n.</p></div>';\nreturn [{ json: { cantidad: datos.cantidad, asunto: 'Alerta de inventario: ' + datos.cantidad + ' producto(s) bajo el mínimo', html } }];"
+      }
+    },
+    {
+      "id": "hay-alertas",
+      "name": "¿Hay productos bajo el mínimo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        290
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.cantidad }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "enviar-alerta-por-correo",
+      "name": "Enviar alerta por correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1080,
+        240
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Correo SMTP"
+        }
+      },
+      "parameters": {
+        "fromEmail": "TU_CORREO@gmail.com",
+        "toEmail": "TU_CORREO@gmail.com",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Todos los días 8:00": {
+      "main": [
+        [
+          {
+            "node": "Consultar productos_bajo_minimo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Consultar productos_bajo_minimo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar productos_bajo_minimo": {
+      "main": [
+        [
+          {
+            "node": "Armar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el aviso": {
+      "main": [
+        [
+          {
+            "node": "¿Hay productos bajo el mínimo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay productos bajo el mínimo?": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta por correo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "active": false,
+  "pinData": {}
+}

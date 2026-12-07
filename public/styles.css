@@ -1,0 +1,62 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f3f5f8; color: #1f2937; }
+header { background: #1e3a5f; color: #fff; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+header h1 { margin: 0; font-size: 1.2rem; }
+nav button { background: transparent; color: #cbd5e1; border: 0; padding: 8px 14px; cursor: pointer; font-size: 1rem; border-radius: 6px; }
+nav button.activa { background: #2f5d94; color: #fff; }
+main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+.panel { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+h2 { font-size: 1.05rem; margin: 22px 0 10px; }
+h2:first-child { margin-top: 0; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tarjeta { background: #f1f5f9; border-radius: 8px; padding: 14px; }
+.tarjeta .valor { font-size: 1.4rem; font-weight: 700; }
+.tarjeta .etiqueta { font-size: .8rem; color: #64748b; }
+.tarjeta.alerta { background: #fee2e2; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+th { background: #f8fafc; }
+.bajo { color: #b91c1c; font-weight: 700; }
+.insignia { padding: 2px 8px; border-radius: 10px; font-size: .75rem; font-weight: 700; }
+.insignia.ok { background: #dcfce7; color: #166534; }
+.insignia.error { background: #fee2e2; color: #991b1b; }
+.formulario { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.formulario label { display: flex; flex-direction: column; font-size: .8rem; gap: 4px; color: #475569; }
+input, select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .95rem; }
+button[type=submit], #btn-filtrar { background: #2f5d94; color: #fff; border: 0; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: .95rem; }
+button:disabled { opacity: .5; cursor: wait; }
+.buscador { width: 100%; max-width: 360px; margin-bottom: 10px; }
+.mensaje { min-height: 1.2em; font-weight: 600; }
+.mensaje.ok { color: #166534; }
+.mensaje.error { color: #b91c1c; }
+.vacio, .ayuda { color: #64748b; font-size: .9rem; }
+.conversacion { background: #f8fafc; border-radius: 8px; padding: 12px; min-height: 260px; max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.burbuja { padding: 10px 14px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; }
+.burbuja.usuario { background: #2f5d94; color: #fff; align-self: flex-end; }
+.burbuja.ia { background: #fff; border: 1px solid #e2e8f0; align-self: flex-start; }
+.burbuja.fallo { background: #fee2e2; color: #991b1b; align-self: flex-start; }
+.herramientas { margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 8px; font-size: .8rem; }
+.herramientas .titulo { font-weight: 700; color: #1e3a5f; margin-bottom: 4px; }
+.herramienta { background: #f1f5f9; border-radius: 6px; padding: 6px 8px; margin-top: 6px; }
+.herramienta pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; max-height: 120px; overflow: auto; font-size: .75rem; }
+.chat-form { display: flex; gap: 8px; margin-top: 12px; }
+.chat-form input { flex: 1; }
+button#btn-limpiar { background: #e2e8f0; color: #1f2937; border: 0; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: .95rem; }
+.totales { background: #f1f5f9; border-radius: 8px; padding: 10px 14px; font-size: .9rem; margin: 10px 0; }
+.totales:empty { display: none; }
+.efecto-mas { color: #166534; font-weight: 600; }
+.efecto-menos { color: #b91c1c; font-weight: 600; }
+[hidden] { display: none !important; }
+.admin { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.admin input { padding: 6px 8px; width: 170px; }
+.admin button { background: #2f5d94; color: #fff; border: 0; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+.estado-admin { color: #cbd5e1; }
+.estado-admin.activo { color: #bbf7d0; font-weight: 700; }
+.estado-admin.error { color: #fecaca; font-weight: 700; }
+.pendiente { margin-top: 8px; border: 2px solid #f59e0b; background: #fffbeb; border-radius: 8px; padding: 10px; font-size: .9rem; }
+.pendiente .titulo { font-weight: 700; color: #92400e; margin-bottom: 4px; }
+.pendiente .acciones { display: flex; gap: 8px; margin-top: 8px; }
+.pendiente button { border: 0; padding: 7px 14px; border-radius: 6px; cursor: pointer; color: #fff; background: #166534; }
+.pendiente button.cancelar { background: #64748b; }
+.pendiente.resuelto { border-color: #86efac; background: #f0fdf4; }
+.pendiente.fallido { border-color: #fca5a5; background: #fef2f2; }
