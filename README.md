@@ -8,7 +8,7 @@ Proyecto individual del Seminario de Actualización.
 - **Curso:** Seminario de Actualización
 - **Profesor:** Andrés Felipe Vasco Gutiérrez
 - **Video (3 minutos):** (pendiente de enlace)
-- **Repositorio:** (pendiente de enlace)
+- **Repositorio:** (https://github.com/Zdidierz/tienda-inventario-mcp.git)
 
 ## Qué incluye
 
