@@ -179,9 +179,9 @@ Es normal que aparezcan avisos como "LF will be replaced by CRLF".
 ### H.4 Crear el repositorio en GitHub y subirlo
 1. En GitHub pulsa el **+** de arriba a la derecha y elige **New repository**.
 2. Nombre: `tienda-inventario-mcp`. Visibilidad: la que acuerdes con el profesor (si no sabes, **Public**). **No** marques "Add a README", ni ".gitignore", ni licencia. Pulsa **Create repository**.
-3. Copia la dirección que muestra, que tiene esta forma `https://github.com/TU_USUARIO/tienda-inventario-mcp.git`, y ejecuta:
+3. Copia la dirección que muestra, que tiene esta forma `https://github.com/Zdidierz/tienda-inventario-mcp.git`, y ejecuta:
    ```powershell
-   git remote add origin https://github.com/TU_USUARIO/tienda-inventario-mcp.git
+   git remote add origin https://github.com/Zdidierz/tienda-inventario-mcp.git
    git push -u origin main
    ```
 4. Puede abrirse una ventana del navegador para iniciar sesión en GitHub: acéptala. (Si en vez de eso pide una contraseña, GitHub exige un *token de acceso personal*; dime y te explico cómo crearlo.)
