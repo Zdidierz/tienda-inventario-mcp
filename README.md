@@ -7,7 +7,7 @@ Proyecto individual del Seminario de Actualización.
 - **Autor:** Didier Mauricio Zuluaga Quintero
 - **Curso:** Seminario de Actualización
 - **Profesor:** Andrés Felipe Vasco Gutiérrez
-- **Video (3 minutos):** (pendiente de enlace)
+- **Video (3 minutos):** (https://youtu.be/dC2d5vt10kM)
 - **Repositorio:** (https://github.com/Zdidierz/tienda-inventario-mcp.git)
 
 ## Qué incluye

@@ -34,14 +34,24 @@ async function api(ruta, metodo = "GET", cuerpo) {
 // Construye una tabla. columnas: [{ titulo, valor: (fila) => texto | nodo, clase?: (fila) => texto }]
 function tabla(columnas, filas, vacio = "Sin datos.") {
   if (!filas.length) return el("p", { class: "vacio", text: vacio });
-  const thead = el("thead", {}, el("tr", {}, ...columnas.map((c) => el("th", { text: c.titulo }))));
+  const thead = el("thead", {}, el("tr", {}, ...columnas.map((c) => el("th", { class: c.num ? "num" : "", text: c.titulo }))));
   const tbody = el("tbody");
   for (const f of filas) {
     tbody.append(
-      el("tr", {}, ...columnas.map((c) => el("td", { class: c.clase ? c.clase(f) : "", text: "" }, c.valor(f))))
+      el("tr", {}, ...columnas.map((c) => el("td", { class: [c.num ? "num" : "", c.clase ? c.clase(f) : ""].join(" ").trim(), text: "" }, c.valor(f))))
     );
   }
   return el("table", {}, thead, tbody);
+}
+
+const pildora = (clase, texto) => el("span", { class: "pildora " + clase, text: texto });
+const etiquetaCat = (c) => el("span", { class: "etiqueta-cat", text: c ?? "Sin categoría" });
+const codigoTxt = (c) => el("span", { class: "codigo", text: c });
+// Barra de proporción (ancho como porcentaje, por CSSOM: la CSP no permite style en el HTML).
+function barra(valor, maximo, clase = "") {
+  const rel = el("div", { class: "barra-relleno " + clase });
+  rel.style.width = Math.max(4, Math.min(100, maximo ? (valor / maximo) * 100 : 0)) + "%";
+  return el("div", { class: "barra" }, el("div", { class: "barra-pista" }, rel), el("span", { text: num(valor) }));
 }
 
 function mostrar(contenedor, nodo) {
@@ -54,11 +64,20 @@ function mensaje(elemento, texto, ok) {
 }
 
 // ---------- Pestañas ----------
+const TITULOS = {
+  dashboard: ["Resumen del inventario", "Cifras calculadas por el servidor MCP"],
+  catalogo: ["Catálogo de productos", "Registra productos y consulta su existencia"],
+  movimientos: ["Movimientos", "Entradas, salidas y ajustes; nada se borra"],
+  chat: ["Asistente de inventario", "Responde con las herramientas del servidor MCP y cita la fuente"],
+};
 document.querySelectorAll("#tabs button").forEach((b) =>
   b.addEventListener("click", () => {
     document.querySelectorAll("#tabs button").forEach((x) => x.classList.remove("activa"));
     b.classList.add("activa");
     document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== b.dataset.tab));
+    const [t, sub] = TITULOS[b.dataset.tab];
+    $("#titulo-seccion").textContent = t;
+    $("#subtitulo-seccion").textContent = sub;
   })
 );
 
@@ -85,22 +104,24 @@ async function cargarDashboard() {
     );
 
     mostrar($("#alertas"), tabla([
-      { titulo: "Código", valor: (p) => p.codigo },
+      { titulo: "Código", valor: (p) => codigoTxt(p.codigo) },
       { titulo: "Producto", valor: (p) => p.nombre },
-      { titulo: "Categoría", valor: (p) => p.categoria ?? "—" },
-      { titulo: "Stock", valor: (p) => num(p.stock_actual), clase: () => "bajo" },
-      { titulo: "Mínimo", valor: (p) => num(p.stock_minimo) },
-      { titulo: "Faltante", valor: (p) => num(p.faltante) },
+      { titulo: "Categoría", valor: (p) => etiquetaCat(p.categoria) },
+      { titulo: "Stock frente al mínimo", valor: (p) => barra(p.stock_actual, p.stock_minimo) },
+      { titulo: "Mínimo", valor: (p) => num(p.stock_minimo), num: true },
+      { titulo: "Faltante", valor: (p) => num(p.faltante), num: true, clase: () => "bajo" },
     ], bajo.productos, "No hay productos bajo el mínimo."));
 
     // Tabla genérica: usa las claves que devuelva el reporte por categoría.
     const cats = rep.por_categoria ?? [];
     if (cats.length) {
-            mostrar($("#categorias"), tabla([
-        { titulo: "Categoría", valor: (c) => c.categoria ?? "Sin categoría" },
-        { titulo: "Productos", valor: (c) => num(c.productos) },
-        { titulo: "Unidades", valor: (c) => num(c.unidades) },
-        { titulo: "Valor a costo", valor: (c) => cop(c.valor_costo) },
+      const maxCosto = Math.max(...cats.map((c) => c.valor_costo));
+      mostrar($("#categorias"), tabla([
+        { titulo: "Categoría", valor: (c) => etiquetaCat(c.categoria) },
+        { titulo: "Productos", valor: (c) => num(c.productos), num: true },
+        { titulo: "Unidades", valor: (c) => num(c.unidades), num: true },
+        { titulo: "Valor a costo", valor: (c) => cop(c.valor_costo), num: true },
+        { titulo: "Peso en el inventario", valor: (c) => barra(c.valor_costo, maxCosto, "cat") },
       ], cats));
     } else {
       mostrar($("#categorias"), el("p", { class: "vacio", text: "Sin datos." }));
@@ -116,14 +137,18 @@ function pintarCatalogo() {
     (p) => p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q)
   );
   mostrar($("#tabla-productos"), tabla([
-    { titulo: "Código", valor: (p) => p.codigo },
+    { titulo: "Código", valor: (p) => codigoTxt(p.codigo) },
     { titulo: "Nombre", valor: (p) => p.nombre },
-    { titulo: "Categoría", valor: (p) => p.categoria ?? "—" },
-    { titulo: "P. compra", valor: (p) => cop(p.precio_compra) },
-    { titulo: "P. venta", valor: (p) => cop(p.precio_venta) },
-    { titulo: "Stock", valor: (p) => num(p.stock_actual), clase: (p) => (p.stock_actual < p.stock_minimo ? "bajo" : "") },
-    { titulo: "Mínimo", valor: (p) => num(p.stock_minimo) },
-    { titulo: "Estado", valor: (p) => (p.activo ? "Activo" : "Inactivo") },
+    { titulo: "Categoría", valor: (p) => etiquetaCat(p.categoria) },
+    { titulo: "P. compra", valor: (p) => cop(p.precio_compra), num: true },
+    { titulo: "P. venta", valor: (p) => cop(p.precio_venta), num: true },
+    { titulo: "Stock", valor: (p) => num(p.stock_actual), num: true, clase: (p) => (p.stock_actual < p.stock_minimo ? "bajo" : "") },
+    { titulo: "Mínimo", valor: (p) => num(p.stock_minimo), num: true },
+    { titulo: "Estado", valor: (p) =>
+        !p.activo ? pildora("inactivo", "Inactivo")
+        : p.stock_actual === 0 ? pildora("agotado", "Agotado")
+        : p.stock_actual < p.stock_minimo ? pildora("bajo-min", "Bajo el mínimo")
+        : pildora("normal", "Disponible") },
   ], filtrados, "No hay productos que coincidan."));
 }
 
@@ -169,9 +194,9 @@ async function cargarMovimientos() {
     const columnas = [
       { titulo: "Fecha", valor: (m) => m.fecha },
       { titulo: "Producto", valor: (m) => m.nombre },
-      { titulo: "Tipo", valor: (m) => m.tipo },
-      { titulo: "Cantidad", valor: (m) => num(m.cantidad) },
-      { titulo: "Efecto en el stock", valor: (m) => (m.delta > 0 ? "+" : "") + num(m.delta), clase: (m) => (m.delta > 0 ? "efecto-mas" : "efecto-menos") },
+      { titulo: "Tipo", valor: (m) => pildora(m.tipo, m.tipo) },
+      { titulo: "Cantidad", valor: (m) => num(m.cantidad), num: true },
+      { titulo: "Efecto en el stock", valor: (m) => (m.delta > 0 ? "+" : "") + num(m.delta), num: true, clase: (m) => (m.delta > 0 ? "efecto-mas" : "efecto-menos") },
       { titulo: "Proveedor / motivo", valor: (m) => m.proveedor ?? m.motivo ?? "—" },
     ];
     // El responsable es un dato personal: el servidor solo lo envía a un administrador.

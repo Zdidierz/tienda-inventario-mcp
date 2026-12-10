@@ -3,104 +3,156 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inventario Tienda MCP</title>
+  <title>Inventario · Tienda de barrio</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <h1>Inventario de la tienda</h1>
-    <nav id="tabs">
-      <button data-tab="dashboard" class="activa">Dashboard</button>
-      <button data-tab="catalogo">Catálogo</button>
-      <button data-tab="movimientos">Movimientos</button>
-      <button data-tab="chat">Asistente IA</button>
-    </nav>
-    <div class="admin">
-      <span id="estado-admin" class="estado-admin">Modo público</span>
-      <input id="admin-token" type="password" placeholder="Token de administrador" autocomplete="off" maxlength="100">
-      <button id="btn-admin-entrar" type="button">Entrar</button>
-      <button id="btn-admin-salir" type="button" hidden>Salir</button>
-    </div>
-  </header>
-
-  <main>
-    <section id="dashboard" class="panel">
-      <div id="tarjetas" class="tarjetas"></div>
-      <h2>Alertas de stock bajo</h2>
-      <div id="alertas"></div>
-      <h2>Resumen por categoría</h2>
-      <div id="categorias"></div>
-    </section>
-
-    <section id="catalogo" class="panel" hidden>
-      <h2>Registrar producto</h2>
-      <form id="form-producto" class="formulario">
-        <label>Código <input name="codigo" required maxlength="40"></label>
-        <label>Nombre <input name="nombre" required maxlength="120"></label>
-        <label>Categoría <input name="categoria" maxlength="60"></label>
-        <label>Precio compra <input name="precio_compra" type="number" min="0" step="1" required></label>
-        <label>Precio venta <input name="precio_venta" type="number" min="0" step="1" required></label>
-        <label>Stock mínimo <input name="stock_minimo" type="number" min="0" step="1" required></label>
-        <button type="submit">Registrar</button>
-      </form>
-      <p id="msg-producto" class="mensaje"></p>
-
-      <h2>Productos</h2>
-      <input id="buscar" placeholder="Buscar por nombre o código..." class="buscador">
-      <div id="tabla-productos"></div>
-    </section>
-
-    <section id="movimientos" class="panel" hidden>
-      <h2>Registrar movimiento</h2>
-      <form id="form-movimiento" class="formulario">
-        <label>Producto <select name="codigo" id="select-producto" required></select></label>
-        <label>Tipo
-          <select name="tipo" id="mov-tipo" required>
-            <option value="entrada">Entrada (llegó mercancía)</option>
-            <option value="salida">Salida (venta, baja)</option>
-            <option value="ajuste">Ajuste (conteo físico)</option>
-          </select>
-        </label>
-        <label><span id="etiqueta-cantidad">Cantidad</span> <input name="cantidad" id="mov-cantidad" type="number" min="1" step="1" required></label>
-        <label id="campo-proveedor">Proveedor <input name="proveedor" id="mov-proveedor" maxlength="100" minlength="2" required></label>
-        <label id="campo-motivo" hidden>Motivo <input name="motivo" id="mov-motivo" maxlength="100"></label>
-        <label>Responsable (opcional) <input name="responsable" maxlength="60" minlength="2"></label>
-        <button type="submit">Registrar</button>
-      </form>
-      <p id="ayuda-movimiento" class="ayuda"></p>
-      <p id="msg-movimiento" class="mensaje"></p>
-
-      <h2>Historial</h2>
-      <div class="formulario">
-        <label>Producto <select id="filtro-codigo"></select></label>
-        <label>Tipo
-          <select id="filtro-tipo">
-            <option value="">Todos</option>
-            <option value="entrada">Entradas</option>
-            <option value="salida">Salidas</option>
-            <option value="ajuste">Ajustes</option>
-          </select>
-        </label>
-        <label>Desde <input type="date" id="filtro-desde"></label>
-        <label>Hasta <input type="date" id="filtro-hasta"></label>
-        <button id="btn-filtrar" type="button">Filtrar</button>
-        <button id="btn-limpiar" type="button">Limpiar</button>
+  <div class="app">
+    <aside class="lateral">
+      <div class="marca">
+        <span class="marca-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        </span>
+        <div>
+          <div class="marca-nombre">Inventario</div>
+          <div class="marca-sub">Tienda de barrio · MCP</div>
+        </div>
       </div>
-      <p id="msg-historial" class="mensaje"></p>
-      <p id="totales-historial" class="totales"></p>
-      <div id="tabla-movimientos"></div>
-    </section>
 
-    <section id="chat" class="panel" hidden>
-      <h2>Asistente de inventario</h2>
-      <p class="ayuda">Ejemplos: "¿Qué productos debo pedir?", "Entraron 20 unidades de leche", "Dame el reporte del inventario".</p>
-      <div id="conversacion" class="conversacion"></div>
-      <form id="form-chat" class="chat-form">
-        <input id="mensaje" maxlength="500" placeholder="Escribe tu pregunta (máximo 500 caracteres)" required autocomplete="off">
-        <button id="btn-enviar" type="submit">Enviar</button>
-      </form>
-    </section>
-  </main>
+      <nav id="tabs" class="menu" aria-label="Secciones">
+        <button data-tab="dashboard" class="activa">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Dashboard
+        </button>
+        <button data-tab="catalogo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+          Catálogo
+        </button>
+        <button data-tab="movimientos">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+          Movimientos
+        </button>
+        <button data-tab="chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Asistente IA
+        </button>
+      </nav>
+
+      <div class="admin">
+        <div class="admin-fila">
+          <span class="punto" aria-hidden="true"></span>
+          <span id="estado-admin" class="estado-admin">Modo público</span>
+        </div>
+        <input id="admin-token" type="password" placeholder="Token de administrador" autocomplete="off" maxlength="100">
+        <button id="btn-admin-entrar" type="button">Entrar como administrador</button>
+        <button id="btn-admin-salir" type="button" hidden>Salir del modo administrador</button>
+      </div>
+    </aside>
+
+    <div class="contenido">
+      <header class="cabecera">
+        <div>
+          <h1 id="titulo-seccion">Resumen del inventario</h1>
+          <p id="subtitulo-seccion" class="subtitulo">Cifras calculadas por el servidor MCP</p>
+        </div>
+      </header>
+
+      <main>
+        <section id="dashboard" class="panel">
+          <div id="tarjetas" class="tarjetas"></div>
+
+          <div class="bloque">
+            <h2>Alertas de stock bajo</h2>
+            <div id="alertas" class="tabla-caja"></div>
+          </div>
+          <div class="bloque">
+            <h2>Resumen por categoría</h2>
+            <div id="categorias" class="tabla-caja"></div>
+          </div>
+        </section>
+
+        <section id="catalogo" class="panel" hidden>
+          <div class="bloque tarjeta-bloque">
+            <h2>Registrar producto</h2>
+            <form id="form-producto" class="formulario">
+              <label>Código <input name="codigo" required maxlength="40"></label>
+              <label class="ancho">Nombre <input name="nombre" required maxlength="120"></label>
+              <label>Categoría <input name="categoria" maxlength="60"></label>
+              <label>Precio compra <input name="precio_compra" type="number" min="0" step="1" required></label>
+              <label>Precio venta <input name="precio_venta" type="number" min="0" step="1" required></label>
+              <label>Stock mínimo <input name="stock_minimo" type="number" min="0" step="1" required></label>
+              <button type="submit" class="primario">Registrar producto</button>
+            </form>
+            <p id="msg-producto" class="mensaje"></p>
+          </div>
+
+          <div class="bloque">
+            <div class="encabezado-bloque">
+              <h2>Productos</h2>
+              <input id="buscar" placeholder="Buscar por nombre o código…" class="buscador">
+            </div>
+            <div id="tabla-productos" class="tabla-caja"></div>
+          </div>
+        </section>
+
+        <section id="movimientos" class="panel" hidden>
+          <div class="bloque tarjeta-bloque">
+            <h2>Registrar movimiento</h2>
+            <form id="form-movimiento" class="formulario">
+              <label class="ancho">Producto <select name="codigo" id="select-producto" required></select></label>
+              <label>Tipo
+                <select name="tipo" id="mov-tipo" required>
+                  <option value="entrada">Entrada (llegó mercancía)</option>
+                  <option value="salida">Salida (venta, baja)</option>
+                  <option value="ajuste">Ajuste (conteo físico)</option>
+                </select>
+              </label>
+              <label><span id="etiqueta-cantidad">Cantidad</span> <input name="cantidad" id="mov-cantidad" type="number" min="1" step="1" required></label>
+              <label id="campo-proveedor">Proveedor <input name="proveedor" id="mov-proveedor" maxlength="100" minlength="2" required></label>
+              <label id="campo-motivo" hidden>Motivo <input name="motivo" id="mov-motivo" maxlength="100"></label>
+              <label>Responsable (opcional) <input name="responsable" maxlength="60" minlength="2"></label>
+              <button type="submit" class="primario">Registrar movimiento</button>
+            </form>
+            <p id="ayuda-movimiento" class="ayuda"></p>
+            <p id="msg-movimiento" class="mensaje"></p>
+          </div>
+
+          <div class="bloque">
+            <h2>Historial</h2>
+            <div class="formulario filtros">
+              <label>Producto <select id="filtro-codigo"></select></label>
+              <label>Tipo
+                <select id="filtro-tipo">
+                  <option value="">Todos</option>
+                  <option value="entrada">Entradas</option>
+                  <option value="salida">Salidas</option>
+                  <option value="ajuste">Ajustes</option>
+                </select>
+              </label>
+              <label>Desde <input type="date" id="filtro-desde"></label>
+              <label>Hasta <input type="date" id="filtro-hasta"></label>
+              <button id="btn-filtrar" type="button" class="primario">Filtrar</button>
+              <button id="btn-limpiar" type="button" class="secundario">Limpiar</button>
+            </div>
+            <p id="msg-historial" class="mensaje"></p>
+            <p id="totales-historial" class="totales"></p>
+            <div id="tabla-movimientos" class="tabla-caja"></div>
+          </div>
+        </section>
+
+        <section id="chat" class="panel" hidden>
+          <div class="bloque tarjeta-bloque chat-caja">
+            <p class="ayuda">Ejemplos: «¿Qué productos debo pedir?», «Entraron 20 unidades de leche», «Dame el reporte del inventario».</p>
+            <div id="conversacion" class="conversacion"></div>
+            <form id="form-chat" class="chat-form">
+              <input id="mensaje" maxlength="500" placeholder="Escribe tu pregunta (máximo 500 caracteres)" required autocomplete="off">
+              <button id="btn-enviar" type="submit" class="primario">Enviar</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
